@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}What-If Simulator{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>What-If Simulator</h1>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="simulator-layout">
+    <div class="card">
+        <h2>Adjust Student Parameters</h2>
+        <p class="text-muted">Move the sliders to see predicted final marks, grade, and pass/fail probability.</p>
+        <form id="sim-form" class="sim-form">
+            <div class="slider-group">
+                <label for="attendance">Attendance Percentage <span id="val-attendance" class="slider-val">75</span>%</label>
+                <input type="range" id="attendance" min="0" max="100" value="75" class="sim-slider">
+            </div>
+            <div class="slider-group">
+                <label for="study">Study Hours Per Day <span id="val-study" class="slider-val">5</span> hrs</label>
+                <input type="range" id="study" min="0" max="12" value="5" step="0.5" class="sim-slider">
+            </div>
+            <div class="slider-group">
+                <label for="assignment">Assignment Score <span id="val-assignment" class="slider-val">70</span></label>
+                <input type="range" id="assignment" min="0" max="100" value="70" class="sim-slider">
+            </div>
+            <div class="slider-group">
+                <label for="internal">Internal Marks <span id="val-internal" class="slider-val">35</span></label>
+                <input type="range" id="internal" min="0" max="50" value="35" class="sim-slider">
+            </div>
+        </form>
+    </div>
+
+    <div class="card sim-result-card">
+        <h2>Predicted Outcome</h2>
+        <div class="prediction-display">
+            <div class="prediction-number" id="prediction">--</div>
+            <div class="prediction-label">Predicted Final Marks</div>
+            <div class="prediction-bar-container">
+                <div class="prediction-bar" id="prediction-bar" style="width:0%"></div>
+            </div>
+            <div class="prediction-status" id="prediction-status">Adjust sliders to predict</div>
+            <div class="prediction-meta" style="margin-top:1rem;display:flex;gap:1rem;justify-content:center;">
+                <div class="meta-item">
+                    <div class="meta-value" id="prediction-grade" style="font-size:1.8rem;font-weight:800;">--</div>
+                    <div class="meta-label" style="font-size:0.75rem;color:var(--text-secondary);">Grade</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-value" id="prediction-pass" style="font-size:1.8rem;font-weight:800;">--</div>
+                    <div class="meta-label" style="font-size:0.75rem;color:var(--text-secondary);">Pass %</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if predictor_metrics %}
+<div class="card">
+    <h2>Model Performance</h2>
+    <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+        <div class="analysis-item">
+            <h3>R² Score</h3>
+            <p><strong>{{ predictor_metrics.r2 }}</strong></p>
+            <p class="text-muted">Variance explained by model</p>
+        </div>
+        <div class="analysis-item">
+            <h3>RMSE</h3>
+            <p><strong>{{ predictor_metrics.rmse }}</strong></p>
+            <p class="text-muted">Avg prediction error (marks)</p>
+        </div>
+        <div class="analysis-item">
+            <h3>Coefficients</h3>
+            {% for feat, coeff in predictor_metrics.coefficients.items() %}
+            <p style="font-size:0.8rem;">{{ feat }}: <strong>{{ coeff }}</strong></p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>How It Works</h2>
+    <p>This simulator uses <strong>Linear Regression</strong> trained on the uploaded dataset. The model learns how each factor influences final marks.</p>
+    <ul class="insight-list" style="margin-top:0.8rem;">
+        <li>Each slider adjusts one student attribute in real-time</li>
+        <li>The model instantly recalculates predicted marks</li>
+        <li>Grade is assigned based on the predicted marks</li>
+        <li>Pass probability estimates the likelihood of passing (&ge;40 marks)</li>
+    </ul>
+    <p class="text-muted" style="margin-top:0.8rem;">Predictions are based on historical patterns in your dataset. Always validate with real academic data.</p>
+</div>
+
+<script>
+let debounceTimer;
+document.querySelectorAll('.sim-slider').forEach(slider => {
+    slider.addEventListener('input', function() {
+        document.getElementById('val-' + this.id).textContent = this.id === 'study' ? parseFloat(this.value).toFixed(1) : this.value;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(predict, 300);
+    });
+});
+
+function predict() {
+    const data = {
+        attendance: document.getElementById('attendance').value,
+        study: document.getElementById('study').value,
+        assignment: document.getElementById('assignment').value,
+        internal: document.getElementById('internal').value
+    };
+    document.getElementById('prediction').textContent = '...';
+    fetch('{{ url_for("api_predict") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        const marks = res.predicted_marks;
+        const grade = res.grade;
+        document.getElementById('prediction').textContent = marks;
+        document.getElementById('prediction-grade').textContent = grade;
+        const passProb = Math.min(100, Math.max(0, (marks / 40) * 100));
+        document.getElementById('prediction-pass').textContent = Math.round(passProb) + '%';
+        const pct = marks + '%';
+        document.getElementById('prediction-bar').style.width = pct;
+        const bar = document.getElementById('prediction-bar');
+        bar.style.background = marks >= 70 ? 'linear-gradient(90deg,#2ecc71,#27ae60)' :
+                            marks >= 40 ? 'linear-gradient(90deg,#f39c12,#e67e22)' :
+                            'linear-gradient(90deg,#e74c3c,#c0392b)';
+        document.getElementById('prediction-grade').style.color = marks >= 70 ? 'var(--success)' :
+                            marks >= 40 ? 'var(--warning)' : 'var(--danger)';
+        const status = document.getElementById('prediction-status');
+        if (grade === 'A+' || grade === 'A') status.textContent = 'Excellent! Outstanding performance expected.';
+        else if (grade === 'B+' || grade === 'B') status.textContent = 'Good performance with room to grow.';
+        else if (grade === 'C') status.textContent = 'Satisfactory — consistent effort needed.';
+        else if (grade === 'D') status.textContent = 'Barely passing — improvement recommended.';
+        else status.textContent = 'At Risk — academic support strongly recommended.';
+    })
+    .catch(() => { document.getElementById('prediction').textContent = 'Error'; });
+}
+
+predict();
+</script>
+{% endblock %}

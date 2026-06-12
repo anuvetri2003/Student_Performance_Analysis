@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Home - Student Performance Analysis{% endblock %}
+{% block content %}
+<div class="hero">
+    <h1>Student Performance Analysis</h1>
+    <p class="subtitle">Analyze student academic performance and identify key factors affecting marks and results.</p>
+</div>
+
+<div class="card">
+    <h2>Upload Dataset</h2>
+    <p>Upload a CSV file with student records, or use the default dataset.</p>
+    <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" class="upload-form">
+        <div class="file-input-wrapper">
+            <input type="file" name="file" accept=".csv" id="file-input">
+            <label for="file-input" class="file-label">Choose CSV File</label>
+            <span id="file-name">No file selected</span>
+        </div>
+        <button type="submit" class="btn btn-primary">Upload & Analyze</button>
+    </form>
+    <div style="text-align:center;margin-top:1rem;">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Use Default Dataset</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Features Overview</h2>
+    <div class="features-grid">
+        <div class="feature-item">
+            <div class="feature-icon">&#128202;</div>
+            <h3>Data Exploration</h3>
+            <p>View dataset summaries, statistics, and column details.</p>
+            <a href="{{ url_for('features') }}#data-exploration" class="feature-learn">Learn More &rarr;</a>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">&#128200;</div>
+            <h3>Performance Analysis</h3>
+            <p>Correlation analysis between attendance, study hours, assignments, and marks.</p>
+            <a href="{{ url_for('features') }}#performance-analysis" class="feature-learn">Learn More &rarr;</a>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">&#128202;</div>
+            <h3>Visualizations</h3>
+            <p>Bar charts, pie charts, scatter plots, and histograms.</p>
+            <a href="{{ url_for('features') }}#visualizations" class="feature-learn">Learn More &rarr;</a>
+        </div>
+        <div class="feature-item">
+            <div class="feature-icon">&#128161;</div>
+            <h3>Insights & Reports</h3>
+            <p>Identify at-risk students and generate actionable observations.</p>
+            <a href="{{ url_for('features') }}#insights" class="feature-learn">Learn More &rarr;</a>
+        </div>
+    </div>
+    <div style="text-align:center;margin-top:1.2rem;">
+        <a href="{{ url_for('features') }}" class="btn btn-primary">View All Features</a>
+    </div>
+</div>
+
+<script>
+document.getElementById('file-input').addEventListener('change', function() {
+    var name = this.files && this.files.length > 0 ? this.files[0].name : 'No file selected';
+    document.getElementById('file-name').textContent = name;
+});
+</script>
+{% endblock %}

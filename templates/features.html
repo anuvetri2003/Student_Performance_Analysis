@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Features - Student Performance Analysis{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Features</h1>
+</div>
+
+<p class="text-muted" style="margin-bottom:2rem;font-size:1.05rem;">
+    Explore the capabilities of the Student Performance Analysis system — from data exploration to ML-powered predictions.
+</p>
+
+<div class="features-page-grid">
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128202;</div>
+        <h2>Data Exploration</h2>
+        <p class="feature-detail-desc">Understand your dataset before diving into analysis. The system provides comprehensive data profiling and cleaning summaries.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Dataset Preview</strong> — View first 5 rows and all records</li>
+            <li><strong>Column Information</strong> — Data types, non-null counts</li>
+            <li><strong>Statistical Summary</strong> — Mean, median, min, max, std deviation for all numeric columns</li>
+            <li><strong>Missing Value Detection</strong> — Automatically identifies and reports missing data</li>
+            <li><strong>Data Cleaning Report</strong> — Duplicates removed, outliers handled, column mapping info</li>
+            <li><strong>Column Auto-Mapping</strong> — Automatically recognizes column name variations</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">Auto</span>
+            <span class="badge badge-orange">Summary</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128200;</div>
+        <h2>Performance Analysis</h2>
+        <p class="feature-detail-desc">Identify key factors affecting student performance through statistical analysis and correlation studies.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Attendance vs Marks</strong> — Correlation analysis between attendance percentage and final marks</li>
+            <li><strong>Study Hours vs Marks</strong> — Impact of daily study hours on academic performance</li>
+            <li><strong>Assignment Score vs Marks</strong> — How assignment performance correlates with final results</li>
+            <li><strong>Internal Marks Analysis</strong> — Relationship between internal assessment and final outcomes</li>
+            <li><strong>Top & Bottom Performers</strong> — Automatically identifies top 5 and bottom 5 students</li>
+            <li><strong>Comparative Analysis</strong> — Average marks comparison across different groups</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">Correlation</span>
+            <span class="badge badge-orange">Statistics</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128202;</div>
+        <h2>Visualizations</h2>
+        <p class="feature-detail-desc">Interactive charts and graphs to visually explore patterns in student performance data.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Bar Chart</strong> — Top 20 students marks comparison</li>
+            <li><strong>Pie Chart</strong> — Pass vs Fail percentage distribution</li>
+            <li><strong>Scatter Plots</strong> — Study Hours vs Marks &amp; Attendance vs Marks with trend lines</li>
+            <li><strong>Histograms</strong> — Distribution of final marks and attendance percentage</li>
+            <li><strong>Cluster Visualization</strong> — K-Means cluster scatter plot (High/Medium/Low performers)</li>
+            <li><strong>Interactive Charts</strong> — Hover, zoom, pan, and click for data exploration</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">Interactive</span>
+            <span class="badge" style="background:rgba(108,92,231,0.15);color:var(--primary);">Plotly</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128161;</div>
+        <h2>Insights & Reports</h2>
+        <p class="feature-detail-desc">Automatically generated observations and actionable insights to help improve student outcomes.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Automatic Observations</strong> — Data-driven insights based on actual correlation values</li>
+            <li><strong>Performance Trends</strong> — Identifies which factors most strongly influence marks</li>
+            <li><strong>At-Risk Student Detection</strong> — Flags students with low attendance, low study hours, or poor assignment scores</li>
+            <li><strong>Comparative Analysis</strong> — Marks gap between high and low performing groups</li>
+            <li><strong>Pass Rate Analysis</strong> — Overall class performance evaluation</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">AI-Driven</span>
+            <span class="badge badge-red">At-Risk</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#129518;</div>
+        <h2>K-Means Clustering</h2>
+        <p class="feature-detail-desc">Unsupervised learning to automatically group students into performance clusters.</p>
+        <ul class="feature-detail-list">
+            <li><strong>3-Cluster Model</strong> — High Performers, Medium Performers, Low Performers</li>
+            <li><strong>Feature-Based Grouping</strong> — Uses attendance, study hours, assignments, and marks</li>
+            <li><strong>Cluster Summary</strong> — Average metrics per cluster group</li>
+            <li><strong>Student Listing</strong> — Every student assigned to a cluster with labels</li>
+            <li><strong>Visualization</strong> — Cluster scatter plot with centroids</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge" style="background:rgba(108,92,231,0.15);color:var(--primary);">ML</span>
+            <span class="badge badge-green">Unsupervised</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128300;</div>
+        <h2>What-If Simulator</h2>
+        <p class="feature-detail-desc">Interactive ML-powered simulator to predict student outcomes based on adjustable parameters.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Linear Regression Model</strong> — Trained on your dataset for accurate predictions</li>
+            <li><strong>Live Prediction</strong> — Adjust sliders and see predicted marks instantly</li>
+            <li><strong>Grade Prediction</strong> — Automatic grade assignment (A+, A, B+, B, C, D, F)</li>
+            <li><strong>Pass Probability</strong> — Estimated likelihood of passing</li>
+            <li><strong>Model Metrics</strong> — R² score, RMSE, and feature coefficients displayed</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge" style="background:rgba(108,92,231,0.15);color:var(--primary);">ML</span>
+            <span class="badge badge-orange">Interactive</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128196;</div>
+        <h2>Export & Reports</h2>
+        <p class="feature-detail-desc">Download analysis results in various formats for reporting and further analysis.</p>
+        <ul class="feature-detail-list">
+            <li><strong>CSV Export</strong> — Download the full cleaned dataset with cluster labels</li>
+            <li><strong>Summary Report</strong> — Text-based summary with key statistics</li>
+            <li><strong>Charts</strong> — All visualizations available as downloadable images</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">Download</span>
+        </div>
+    </div>
+
+    <div class="card feature-detail-card">
+        <div class="feature-detail-icon">&#128736;</div>
+        <h2>Data Compatibility</h2>
+        <p class="feature-detail-desc">Flexible column mapping system that adapts to various dataset formats automatically.</p>
+        <ul class="feature-detail-list">
+            <li><strong>Auto Column Mapping</strong> — Recognizes 50+ column name variations</li>
+            <li><strong>Flexible Requirements</strong> — Only 3 columns mandatory; others auto-generated</li>
+            <li><strong>Error Handling</strong> — Clear error messages for missing required columns</li>
+            <li><strong>Default Values</strong> — Auto-fills optional columns with sensible defaults</li>
+        </ul>
+        <div class="feature-detail-footer">
+            <span class="badge badge-green">Auto</span>
+            <span class="badge badge-orange">Flexible</span>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="text-align:center;padding:2rem;">
+    <h2 style="border:none;justify-content:center;">Ready to Get Started?</h2>
+    <p class="text-muted" style="margin-bottom:1.2rem;">Upload your dataset or try the default dataset to explore all features.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Upload Dataset</a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary" style="margin-left:0.5rem;">View Dashboard</a>
+</div>
+{% endblock %}

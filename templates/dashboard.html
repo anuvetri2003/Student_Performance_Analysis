@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Student Performance Analysis{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <h1>Analysis Dashboard</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">Upload New Dataset</a>
+</div>
+
+<!-- Summary Cards -->
+<div class="summary-grid">
+    <div class="summary-card summary-blue">
+        <div class="summary-number">{{ summary.total }}</div>
+        <div class="summary-label">Total Students</div>
+    </div>
+    <div class="summary-card summary-green">
+        <div class="summary-number">{{ summary.pass_count }}</div>
+        <div class="summary-label">Pass ({{ summary.pass_pct }}%)</div>
+    </div>
+    <div class="summary-card summary-red">
+        <div class="summary-number">{{ summary.fail_count }}</div>
+        <div class="summary-label">Fail ({{ summary.fail_pct }}%)</div>
+    </div>
+    <div class="summary-card summary-blue">
+        <div class="summary-number">{{ summary.avg_marks }}</div>
+        <div class="summary-label">Average Marks</div>
+    </div>
+    <div class="summary-card summary-green">
+        <div class="summary-number">{{ summary.highest_marks }}</div>
+        <div class="summary-label">Highest Marks</div>
+    </div>
+    <div class="summary-card summary-red">
+        <div class="summary-number">{{ summary.lowest_marks }}</div>
+        <div class="summary-label">Lowest Marks</div>
+    </div>
+    <div class="summary-card" style="border-top-color:var(--primary);">
+        <div class="summary-number">{{ summary.avg_attendance }}%</div>
+        <div class="summary-label">Avg Attendance</div>
+    </div>
+    <div class="summary-card" style="border-top-color:var(--secondary);">
+        <div class="summary-number">{{ summary.avg_study }}</div>
+        <div class="summary-label">Avg Study hrs/day</div>
+    </div>
+</div>
+
+<!-- Dataset Preview -->
+<div class="card">
+    <h2>Dataset Preview</h2>
+    {% if cleaning.column_mapping %}
+    <p class="text-muted">Auto-mapped columns: {% for k,v in cleaning.column_mapping.items() %}{{ k }} &rarr; {{ v }}{% if not loop.first %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    {% for col in exploration.columns %}
+                    <th>{{ col.name }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in exploration.head %}
+                <tr>
+                    {% for col in exploration.columns %}
+                    <td>{{ row[col.name] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <details>
+        <summary>View All {{ summary.total }} Records</summary>
+        <div class="table-wrapper" style="max-height:400px;overflow-y:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% for col in exploration.columns %}
+                        <th>{{ col.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dataset %}
+                    <tr>
+                        {% for col in exploration.columns %}
+                        <td>{{ row[col.name] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+
+<!-- Data Cleaning Report -->
+<div class="card">
+    <h2>Data Cleaning Report</h2>
+    <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+        <div class="analysis-item">
+            <h3>Missing Values</h3>
+            {% if cleaning.missing %}
+            <p class="text-danger">{{ cleaning.missing.values() | sum }} missing value(s) in {{ cleaning.missing.keys() | list | join(', ') }}</p>
+            {% else %}
+            <p class="text-success">No missing values found</p>
+            {% endif %}
+        </div>
+        <div class="analysis-item">
+            <h3>Duplicates</h3>
+            {% if cleaning.duplicates_removed > 0 %}
+            <p class="text-warning">{{ cleaning.duplicates_removed }} duplicate(s) removed</p>
+            {% else %}
+            <p class="text-success">No duplicates found</p>
+            {% endif %}
+        </div>
+        <div class="analysis-item">
+            <h3>Final Records</h3>
+            <p><strong>{{ summary.total }}</strong> clean records</p>
+        </div>
+    </div>
+    {% if cleaning.column_mapping %}
+    <p class="text-muted" style="margin-top:0.5rem;">Column mapping: {% for k,v in cleaning.column_mapping.items() %}{{ k }} &rarr; <strong>{{ v }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+</div>
+
+<!-- Statistical Summary -->
+<div class="card">
+    <h2>Statistical Summary</h2>
+    <div class="table-wrapper">
+        <table class="data-table stats-table">
+            <thead>
+                <tr>
+                    <th>Statistic</th>
+                    {% for col in ['Attendance_Percentage', 'Study_Hours_Per_Day', 'Assignment_Score', 'Internal_Marks', 'Final_Marks'] %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in ['count', 'mean', 'std', 'min', '25%', '50%', '75%', 'max'] %}
+                <tr>
+                    <td><strong>{{ stat }}</strong></td>
+                    {% for col in ['Attendance_Percentage', 'Study_Hours_Per_Day', 'Assignment_Score', 'Internal_Marks', 'Final_Marks'] %}
+                    <td>{{ "%.2f"|format(exploration.describe[col][stat]) if stat != 'count' else exploration.describe[col][stat]|int }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Performance Analysis -->
+<div class="card">
+    <h2>Performance Analysis</h2>
+    <div class="analysis-grid">
+        <div class="analysis-item">
+            <h3>Attendance vs Final Marks</h3>
+            <p>Correlation: <strong>{{ analysis.corr_attendance }}</strong></p>
+            <p>Avg marks (attendance &ge; 80%): {{ analysis.high_att }}</p>
+            <p>Avg marks (attendance &lt; 80%): {{ analysis.low_att }}</p>
+        </div>
+        <div class="analysis-item">
+            <h3>Study Hours vs Final Marks</h3>
+            <p>Correlation: <strong>{{ analysis.corr_study }}</strong></p>
+            <p>Avg marks (study &ge; 5 hrs): {{ analysis.high_study }}</p>
+            <p>Avg marks (study &lt; 5 hrs): {{ analysis.low_study }}</p>
+        </div>
+        <div class="analysis-item">
+            <h3>Assignment Score vs Final Marks</h3>
+            <p>Correlation: <strong>{{ analysis.corr_assignment }}</strong></p>
+            <p>Avg marks (score &ge; 75): {{ analysis.high_assign }}</p>
+            <p>Avg marks (score &lt; 75): {{ analysis.low_assign }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Top & Bottom Performers -->
+<div class="card">
+    <h2>Top & Bottom Performers</h2>
+    <div class="performer-grid">
+        <div>
+            <h3 class="text-success">Top 5 Performers</h3>
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Marks</th></tr></thead>
+                <tbody>
+                    {% for s in analysis.top5 %}
+                    <tr><td>{{ s.Student_ID }}</td><td>{{ s.Student_Name }}</td><td>{{ s.Final_Marks }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div>
+            <h3 class="text-danger">Bottom 5 Performers</h3>
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Marks</th></tr></thead>
+                <tbody>
+                    {% for s in analysis.bottom5 %}
+                    <tr><td>{{ s.Student_ID }}</td><td>{{ s.Student_Name }}</td><td>{{ s.Final_Marks }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Visualizations -->
+<div class="card">
+    <h2>Visualizations <span class="text-muted" style="font-size:0.85rem;font-weight:400;">(hover, zoom, click to interact)</span></h2>
+    <div class="chart-grid" id="plotly-charts">
+        {% for chart_json in charts_plotly %}
+        <div class="chart-item plotly-chart" id="plotly-{{ loop.index0 }}" data-chart='{{ chart_json | tojson }}'></div>
+        {% endfor %}
+    </div>
+    <details style="margin-top:1rem;">
+        <summary>Static Chart Images (alternative)</summary>
+        <div class="chart-grid" style="margin-top:0.8rem;">
+            {% for chart in charts %}
+            <div class="chart-item">
+                <img src="{{ url_for('static', filename='charts/' + chart) }}" alt="{{ chart }}" loading="lazy">
+            </div>
+            {% endfor %}
+        </div>
+    </details>
+</div>
+
+<script>
+document.querySelectorAll('.plotly-chart').forEach(function(el) {
+    try {
+        var data = JSON.parse(el.getAttribute('data-chart'));
+        Plotly.react(el.id, data.data, data.layout, {responsive: true});
+    } catch(e) { console.error('Plotly error:', e); }
+});
+</script>
+
+<!-- Insights -->
+<div class="card">
+    <h2>Insights & Observations</h2>
+    <ul class="insight-list">
+        {% for obs in insights.observations %}
+        <li>{{ obs }}</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Performance Clusters -->
+<div class="card">
+    <h2>Performance Clusters — K-Means</h2>
+    <p>Students grouped into 3 performance clusters using K-Means on Attendance, Study Hours, Assignment Score, Internal Marks, and Final Marks.</p>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Cluster</th>
+                    <th>Count</th>
+                    <th>Avg Attendance</th>
+                    <th>Avg Study (hrs)</th>
+                    <th>Avg Assignment</th>
+                    <th>Avg Internal</th>
+                    <th>Avg Final Marks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in clusters.summary %}
+                <tr>
+                    <td><strong>{{ c.Cluster_Label }}</strong></td>
+                    <td>{{ c.count }}</td>
+                    <td>{{ c.avg_attendance }}</td>
+                    <td>{{ c.avg_study }}</td>
+                    <td>{{ c.avg_assignment }}</td>
+                    <td>{{ c.avg_internal }}</td>
+                    <td><strong>{{ c.avg_final }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <details style="margin-top:0.8rem;">
+        <summary>View All Students by Cluster</summary>
+        <div class="table-wrapper" style="max-height:350px;overflow-y:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Cluster</th>
+                        <th>Attendance %</th>
+                        <th>Study Hrs/Day</th>
+                        <th>Assignment</th>
+                        <th>Final Marks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in clusters.students %}
+                    <tr>
+                        <td>{{ s.Student_ID }}</td>
+                        <td>{{ s.Student_Name }}</td>
+                        <td>
+                            {% if s.Cluster_Label == "High Performers" %}
+                            <span class="badge badge-green">{{ s.Cluster_Label }}</span>
+                            {% elif s.Cluster_Label == "Medium Performers" %}
+                            <span class="badge badge-orange">{{ s.Cluster_Label }}</span>
+                            {% else %}
+                            <span class="badge badge-red">{{ s.Cluster_Label }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ s.Attendance_Percentage }}</td>
+                        <td>{{ s.Study_Hours_Per_Day }}</td>
+                        <td>{{ s.Assignment_Score }}</td>
+                        <td>{{ s.Final_Marks }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+
+{% if predictor_metrics %}
+<!-- ML Model Performance -->
+<div class="card">
+    <h2>Prediction Model — Linear Regression</h2>
+    <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+        <div class="analysis-item">
+            <h3>R² Score</h3>
+            <p><strong>{{ predictor_metrics.r2 }}</strong></p>
+            <p class="text-muted">Variance explained by model</p>
+        </div>
+        <div class="analysis-item">
+            <h3>RMSE</h3>
+            <p><strong>{{ predictor_metrics.rmse }}</strong></p>
+            <p class="text-muted">Avg prediction error (marks)</p>
+        </div>
+        <div class="analysis-item">
+            <h3>Intercept</h3>
+            <p><strong>{{ predictor_metrics.intercept }}</strong></p>
+            <p class="text-muted">Base predicted marks</p>
+        </div>
+    </div>
+    <details style="margin-top:0.5rem;">
+        <summary>Coefficients (feature weights)</summary>
+        <div class="table-wrapper" style="max-width:400px;">
+            <table class="data-table">
+                <thead><tr><th>Feature</th><th>Weight</th></tr></thead>
+                <tbody>
+                    {% for feat, coeff in predictor_metrics.coefficients.items() %}
+                    <tr><td>{{ feat }}</td><td>{{ coeff }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+{% endif %}
+
+<!-- Download / Export -->
+<div class="card">
+    <h2>Export Analysis Report</h2>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="{{ url_for('download_csv') }}" class="btn btn-primary btn-sm">Download CSV Data</a>
+        <a href="{{ url_for('download_summary') }}" class="btn btn-secondary btn-sm">Download Summary Report</a>
+    </div>
+</div>
+
+<!-- At-Risk Students -->
+<div class="card card-warning">
+    <h2>Students Needing Academic Support</h2>
+    <p>{{ insights.at_risk_count }} student(s) identified with low attendance (&lt;60%), low study hours (&lt;3/day), or low assignment scores (&lt;50).</p>
+    {% if insights.at_risk %}
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Attendance %</th>
+                    <th>Study Hrs/Day</th>
+                    <th>Assignment Score</th>
+                    <th>Final Marks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in insights.at_risk %}
+                <tr>
+                    <td>{{ s.Student_ID }}</td>
+                    <td>{{ s.Student_Name }}</td>
+                    <td>{{ s.Attendance_Percentage }}</td>
+                    <td>{{ s.Study_Hours_Per_Day }}</td>
+                    <td>{{ s.Assignment_Score }}</td>
+                    <td class="text-danger">{{ s.Final_Marks }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Conclusion -->
+<div class="card">
+    <h2>Conclusion</h2>
+    <div class="conclusion-grid">
+        <div>
+            <h3>Key Factors Affecting Performance</h3>
+            <ol>
+                <li><strong>Attendance Percentage</strong> &mdash; Regular attendees score significantly higher.</li>
+                <li><strong>Study Hours Per Day</strong> &mdash; More study hours lead to better final marks.</li>
+                <li><strong>Assignment Scores</strong> &mdash; Strong assignment performance correlates with higher marks.</li>
+                <li><strong>Internal Marks</strong> &mdash; Consistent internal performance reflects in final outcomes.</li>
+            </ol>
+        </div>
+        <div class="conclusion-stats">
+            <h3>Summary</h3>
+            <table class="data-table">
+                <tr><td>Total Students</td><td>{{ summary.total }}</td></tr>
+                <tr><td>Pass Rate</td><td>{{ summary.pass_pct }}%</td></tr>
+                <tr><td>Fail Rate</td><td>{{ summary.fail_pct }}%</td></tr>
+                <tr><td>Average Marks</td><td>{{ summary.avg_marks }}</td></tr>
+                <tr><td>Median Marks</td><td>{{ summary.median_marks }}</td></tr>
+                <tr><td>Highest Marks</td><td>{{ summary.highest_marks }}</td></tr>
+                <tr><td>Lowest Marks</td><td>{{ summary.lowest_marks }}</td></tr>
+                <tr><td>Std Deviation</td><td>{{ summary.std_marks }}</td></tr>
+                <tr><td>Avg Attendance</td><td>{{ summary.avg_attendance }}%</td></tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.chart-item img').forEach(img => {
+        img.addEventListener('click', function() {
+            if (this.requestFullscreen) { this.requestFullscreen(); }
+        });
+    });
+</script>
+{% endblock %}
