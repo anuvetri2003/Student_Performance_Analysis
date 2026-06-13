@@ -7,62 +7,99 @@
     <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">Upload New Dataset</a>
 </div>
 
-<!-- Summary Cards -->
-<div class="summary-grid">
-    <div class="summary-card summary-blue">
-        <div class="summary-number">{{ summary.total }}</div>
-        <div class="summary-label">Total Students</div>
+{% if key_insights %}
+<div class="card">
+    <h2>Key Insights</h2>
+    <div class="insights-grid">
+        {% for insight in key_insights %}
+        <div class="insight-item">
+            <div class="insight-icon">{{ insight.icon }}</div>
+            <div class="insight-content">
+                <h4>{{ insight.title }}</h4>
+                <p>{{ insight.text }}</p>
+            </div>
+        </div>
+        {% endfor %}
     </div>
-    <div class="summary-card summary-green">
-        <div class="summary-number">{{ summary.pass_count }}</div>
-        <div class="summary-label">Pass ({{ summary.pass_pct }}%)</div>
-    </div>
-    <div class="summary-card summary-red">
-        <div class="summary-number">{{ summary.fail_count }}</div>
-        <div class="summary-label">Fail ({{ summary.fail_pct }}%)</div>
-    </div>
-    <div class="summary-card summary-blue">
-        <div class="summary-number">{{ summary.avg_marks }}</div>
-        <div class="summary-label">Average Marks</div>
-    </div>
-    <div class="summary-card summary-green">
-        <div class="summary-number">{{ summary.highest_marks }}</div>
-        <div class="summary-label">Highest Marks</div>
-    </div>
-    <div class="summary-card summary-red">
-        <div class="summary-number">{{ summary.lowest_marks }}</div>
-        <div class="summary-label">Lowest Marks</div>
-    </div>
-    <div class="summary-card" style="border-top-color:var(--primary);">
-        <div class="summary-number">{{ summary.avg_attendance }}%</div>
-        <div class="summary-label">Avg Attendance</div>
-    </div>
-    <div class="summary-card" style="border-top-color:var(--secondary);">
-        <div class="summary-number">{{ summary.avg_study }}</div>
-        <div class="summary-label">Avg Study hrs/day</div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Dataset Summary</h2>
+    <div class="card-grid-4">
+        <div class="stat-card">
+            <div class="stat-icon">&#128202;</div>
+            <h3>Total Records</h3>
+            <p class="stat-value">{{ data_quality.get('total_records', 0) }}</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">&#128203;</div>
+            <h3>Clean Records</h3>
+            <p class="stat-value">{{ data_quality.get('clean_records', 0) }}</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">&#9888;</div>
+            <h3>Missing Values</h3>
+            <p class="stat-value {% if data_quality.get('missing_values', 0) > 0 %}text-danger{% else %}text-success{% endif %}">
+                {{ data_quality.get('missing_values', 0) }}
+            </p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">&#128260;</div>
+            <h3>Duplicate Records</h3>
+            <p class="stat-value {% if data_quality.get('duplicate_records', 0) > 0 %}text-warning{% else %}text-success{% endif %}">
+                {{ data_quality.get('duplicate_records', 0) }}
+            </p>
+        </div>
     </div>
 </div>
 
-<!-- Dataset Preview -->
+<div class="summary-grid">
+    <div class="summary-card summary-blue">
+        <div class="summary-number">{{ summary.get('total', 0) }}</div>
+        <div class="summary-label">Total Students</div>
+    </div>
+    <div class="summary-card summary-green">
+        <div class="summary-number">{{ summary.get('avg_marks', 0) }}</div>
+        <div class="summary-label">Average Marks</div>
+    </div>
+    <div class="summary-card summary-teal">
+        <div class="summary-number">{{ summary.get('pass_pct', 0) }}%</div>
+        <div class="summary-label">Pass Percentage</div>
+    </div>
+    <div class="summary-card summary-cyan">
+        <div class="summary-number">{{ summary.get('avg_attendance', 0) }}%</div>
+        <div class="summary-label">Average Attendance</div>
+    </div>
+    <div class="summary-card summary-purple">
+        <div class="summary-number">{{ summary.get('avg_study', 0) }}</div>
+        <div class="summary-label">Avg Study (hrs/day)</div>
+    </div>
+    <div class="summary-card summary-orange">
+        <div class="summary-number">{{ summary.get('highest_marks', 0) }}</div>
+        <div class="summary-label">Highest Marks</div>
+    </div>
+</div>
+
 <div class="card">
     <h2>Dataset Preview</h2>
-    {% if cleaning.column_mapping %}
-    <p class="text-muted">Auto-mapped columns: {% for k,v in cleaning.column_mapping.items() %}{{ k }} &rarr; {{ v }}{% if not loop.first %}, {% endif %}{% endfor %}</p>
+    {% if cleaning.get('column_mapping') %}
+    <p class="text-muted">Auto-mapped columns: {% for k,v in cleaning['column_mapping'].items() %}{{ k }} &rarr; {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
     <div class="table-wrapper">
         <table class="data-table">
             <thead>
                 <tr>
-                    {% for col in exploration.columns %}
+                    {% for col in exploration['columns'] %}
                     <th>{{ col.name }}</th>
                     {% endfor %}
                 </tr>
             </thead>
             <tbody>
-                {% for row in exploration.head %}
+                {% for row in exploration['head'] %}
                 <tr>
-                    {% for col in exploration.columns %}
-                    <td>{{ row[col.name] }}</td>
+                    {% for col in exploration['columns'] %}
+                    <td>{{ row.get(col.name, '') }}</td>
                     {% endfor %}
                 </tr>
                 {% endfor %}
@@ -70,12 +107,12 @@
         </table>
     </div>
     <details>
-        <summary>View All {{ summary.total }} Records</summary>
+        <summary>View All {{ summary.get('total', 0) }} Records</summary>
         <div class="table-wrapper" style="max-height:400px;overflow-y:auto;">
             <table class="data-table">
                 <thead>
                     <tr>
-                        {% for col in exploration.columns %}
+                        {% for col in exploration['columns'] %}
                         <th>{{ col.name }}</th>
                         {% endfor %}
                     </tr>
@@ -83,8 +120,8 @@
                 <tbody>
                     {% for row in dataset %}
                     <tr>
-                        {% for col in exploration.columns %}
-                        <td>{{ row[col.name] }}</td>
+                        {% for col in exploration['columns'] %}
+                        <td>{{ row.get(col.name, '') }}</td>
                         {% endfor %}
                     </tr>
                     {% endfor %}
@@ -94,37 +131,32 @@
     </details>
 </div>
 
-<!-- Data Cleaning Report -->
 <div class="card">
-    <h2>Data Cleaning Report</h2>
-    <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
-        <div class="analysis-item">
+    <h2>Data Preprocessing Report</h2>
+    <div class="card-grid-3">
+        <div class="stat-card">
             <h3>Missing Values</h3>
-            {% if cleaning.missing %}
-            <p class="text-danger">{{ cleaning.missing.values() | sum }} missing value(s) in {{ cleaning.missing.keys() | list | join(', ') }}</p>
+            {% if cleaning.get('missing') %}
+            <p class="text-danger">{{ cleaning['missing'].values() | sum }} missing value(s)</p>
             {% else %}
             <p class="text-success">No missing values found</p>
             {% endif %}
         </div>
-        <div class="analysis-item">
+        <div class="stat-card">
             <h3>Duplicates</h3>
-            {% if cleaning.duplicates_removed > 0 %}
-            <p class="text-warning">{{ cleaning.duplicates_removed }} duplicate(s) removed</p>
+            {% if cleaning.get('duplicates_removed', 0) > 0 %}
+            <p class="text-warning">{{ cleaning['duplicates_removed'] }} duplicate(s) removed</p>
             {% else %}
             <p class="text-success">No duplicates found</p>
             {% endif %}
         </div>
-        <div class="analysis-item">
+        <div class="stat-card">
             <h3>Final Records</h3>
-            <p><strong>{{ summary.total }}</strong> clean records</p>
+            <p><strong>{{ summary.get('total', 0) }}</strong> clean records</p>
         </div>
     </div>
-    {% if cleaning.column_mapping %}
-    <p class="text-muted" style="margin-top:0.5rem;">Column mapping: {% for k,v in cleaning.column_mapping.items() %}{{ k }} &rarr; <strong>{{ v }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-    {% endif %}
 </div>
 
-<!-- Statistical Summary -->
 <div class="card">
     <h2>Statistical Summary</h2>
     <div class="table-wrapper">
@@ -132,18 +164,18 @@
             <thead>
                 <tr>
                     <th>Statistic</th>
-                    {% for col in ['Attendance_Percentage', 'Study_Hours_Per_Day', 'Assignment_Score', 'Internal_Marks', 'Final_Marks'] %}
-                    <th>{{ col }}</th>
-                    {% endfor %}
+                    <th>Attendance %</th>
+                    <th>Study Hrs/Day</th>
+                    <th>Final Marks</th>
                 </tr>
             </thead>
             <tbody>
                 {% for stat in ['count', 'mean', 'std', 'min', '25%', '50%', '75%', 'max'] %}
                 <tr>
                     <td><strong>{{ stat }}</strong></td>
-                    {% for col in ['Attendance_Percentage', 'Study_Hours_Per_Day', 'Assignment_Score', 'Internal_Marks', 'Final_Marks'] %}
-                    <td>{{ "%.2f"|format(exploration.describe[col][stat]) if stat != 'count' else exploration.describe[col][stat]|int }}</td>
-                    {% endfor %}
+                    <td>{{ "%.2f"|format(exploration['describe']['Attendance_Percentage'][stat]) if stat != 'count' else exploration['describe']['Attendance_Percentage'][stat]|int }}</td>
+                    <td>{{ "%.2f"|format(exploration['describe']['Study_Hours_Per_Day'][stat]) if stat != 'count' else exploration['describe']['Study_Hours_Per_Day'][stat]|int }}</td>
+                    <td>{{ "%.2f"|format(exploration['describe']['Final_Marks'][stat]) if stat != 'count' else exploration['describe']['Final_Marks'][stat]|int }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -151,42 +183,54 @@
     </div>
 </div>
 
-<!-- Performance Analysis -->
 <div class="card">
     <h2>Performance Analysis</h2>
     <div class="analysis-grid">
         <div class="analysis-item">
             <h3>Attendance vs Final Marks</h3>
-            <p>Correlation: <strong>{{ analysis.corr_attendance }}</strong></p>
-            <p>Avg marks (attendance &ge; 80%): {{ analysis.high_att }}</p>
-            <p>Avg marks (attendance &lt; 80%): {{ analysis.low_att }}</p>
+            <p>Correlation: <strong>{{ analysis.get('corr_attendance', 0) }}</strong></p>
+            <p>Avg marks (attendance &ge; 80%): {{ analysis.get('high_att', 0) }}</p>
+            <p>Avg marks (attendance &lt; 80%): {{ analysis.get('low_att', 0) }}</p>
         </div>
         <div class="analysis-item">
             <h3>Study Hours vs Final Marks</h3>
-            <p>Correlation: <strong>{{ analysis.corr_study }}</strong></p>
-            <p>Avg marks (study &ge; 5 hrs): {{ analysis.high_study }}</p>
-            <p>Avg marks (study &lt; 5 hrs): {{ analysis.low_study }}</p>
-        </div>
-        <div class="analysis-item">
-            <h3>Assignment Score vs Final Marks</h3>
-            <p>Correlation: <strong>{{ analysis.corr_assignment }}</strong></p>
-            <p>Avg marks (score &ge; 75): {{ analysis.high_assign }}</p>
-            <p>Avg marks (score &lt; 75): {{ analysis.low_assign }}</p>
+            <p>Correlation: <strong>{{ analysis.get('corr_study', 0) }}</strong></p>
+            <p>Avg marks (study &ge; 5 hrs): {{ analysis.get('high_study', 0) }}</p>
+            <p>Avg marks (study &lt; 5 hrs): {{ analysis.get('low_study', 0) }}</p>
         </div>
     </div>
 </div>
 
-<!-- Top & Bottom Performers -->
+{% if feature_importance %}
 <div class="card">
-    <h2>Top & Bottom Performers</h2>
+    <h2>Factor Impact on Performance</h2>
+    <p class="text-muted">Relative importance of each factor based on correlation with final marks.</p>
+    <div class="impact-bars">
+        {% for item in feature_importance %}
+        <div class="impact-item">
+            <div class="impact-header">
+                <span class="impact-label">{{ item.factor }}</span>
+                <span class="impact-value">{{ item.impact_pct }}%</span>
+            </div>
+            <div class="impact-bar-track">
+                <div class="impact-bar-fill" style="width:{{ item.impact_pct }}%;" data-pct="{{ item.impact_pct }}"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Top &amp; Bottom Performers</h2>
     <div class="performer-grid">
         <div>
             <h3 class="text-success">Top 5 Performers</h3>
             <table class="data-table">
                 <thead><tr><th>ID</th><th>Name</th><th>Marks</th></tr></thead>
                 <tbody>
-                    {% for s in analysis.top5 %}
-                    <tr><td>{{ s.Student_ID }}</td><td>{{ s.Student_Name }}</td><td>{{ s.Final_Marks }}</td></tr>
+                    {% for s in analysis.get('top5', []) %}
+                    <tr><td>{{ s.get('Student_ID', '') }}</td><td>{{ s.get('Student_Name', '') }}</td><td>{{ s.get('Final_Marks', '') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -196,8 +240,8 @@
             <table class="data-table">
                 <thead><tr><th>ID</th><th>Name</th><th>Marks</th></tr></thead>
                 <tbody>
-                    {% for s in analysis.bottom5 %}
-                    <tr><td>{{ s.Student_ID }}</td><td>{{ s.Student_Name }}</td><td>{{ s.Final_Marks }}</td></tr>
+                    {% for s in analysis.get('bottom5', []) %}
+                    <tr><td>{{ s.get('Student_ID', '') }}</td><td>{{ s.get('Student_Name', '') }}</td><td>{{ s.get('Final_Marks', '') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -205,50 +249,137 @@
     </div>
 </div>
 
-<!-- Visualizations -->
+{% set has_cluster = 'Cluster_Label' in chart_columns.get('categorical', []) %}
 <div class="card">
-    <h2>Visualizations <span class="text-muted" style="font-size:0.85rem;font-weight:400;">(hover, zoom, click to interact)</span></h2>
-    <div class="chart-grid" id="plotly-charts">
-        {% for chart_json in charts_plotly %}
-        <div class="chart-item plotly-chart" id="plotly-{{ loop.index0 }}" data-chart='{{ chart_json | tojson }}'></div>
-        {% endfor %}
+    <h2>Interactive Visualization</h2>
+    <p class="text-muted">Select a visualization to analyze student performance, attendance patterns, study habits, and academic outcomes.</p>
+    <div class="viz-controls">
+        <div class="viz-control-group">
+            <label for="analysis-view">SELECT ANALYSIS</label>
+            <select id="analysis-view" class="viz-select">
+                <option value="att-vs-marks">Attendance vs Final Marks Analysis</option>
+                <option value="study-vs-marks">Study Hours vs Final Marks Analysis</option>
+                <option value="att-vs-study">Attendance vs Study Hours Relationship</option>
+                <option value="pass-fail">Pass/Fail Distribution</option>
+                {% if has_cluster %}
+                <option value="cluster-dist">Student Performance Clusters</option>
+                {% endif %}
+                <option value="marks-dist">Marks Distribution</option>
+                <option value="att-dist">Attendance Distribution</option>
+                <option value="study-dist">Study Hours Distribution</option>
+                <option value="top-performers">Top 20 Students by Total Score</option>
+            </select>
+        </div>
     </div>
-    <details style="margin-top:1rem;">
-        <summary>Static Chart Images (alternative)</summary>
-        <div class="chart-grid" style="margin-top:0.8rem;">
-            {% for chart in charts %}
-            <div class="chart-item">
-                <img src="{{ url_for('static', filename='charts/' + chart) }}" alt="{{ chart }}" loading="lazy">
-            </div>
-            {% endfor %}
+    <div class="viz-chart-container">
+        <div id="dynamic-chart" class="plotly-chart-render"></div>
+        <div id="viz-loading" class="viz-loading" style="display:none;">
+            <div class="loading"></div>
+            <span>Updating chart...</span>
+        </div>
+    </div>
+    <div class="viz-actions">
+        <button id="download-png" class="btn btn-primary btn-sm" onclick="downloadChart()">Download Chart (PNG)</button>
+        <button id="download-csv" class="btn btn-secondary btn-sm" onclick="downloadChartData()">Download Data (CSV)</button>
+    </div>
+    <div id="chart-insights" class="chart-insights">
+        <h3>Insights</h3>
+        <div id="insights-content" class="insights-content">
+            <div class="insight-badge">&#128200; Highest score: <span id="insight-high">--</span></div>
+            <div class="insight-badge">&#128200; Average score: <span id="insight-avg">--</span></div>
+            <div class="insight-badge">&#127891; Top performer: <span id="insight-top">--</span></div>
+            <div class="insight-badge">&#9989; Pass percentage: <span id="insight-pass">--</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Correlation Heatmap</h2>
+    <p class="text-muted">Shows relationships among key performance factors.</p>
+    <div class="chart-item heatmap-container">
+        <img src="{{ url_for('static', filename='charts/correlation_heatmap.png') }}" alt="Correlation Heatmap" loading="lazy" style="max-width:100%;border-radius:8px;">
+    </div>
+</div>
+
+{% if predictor_metrics %}
+<div class="card">
+    <h2>Model Evaluation Metrics</h2>
+    <p class="text-muted">Linear Regression model performance on the dataset.</p>
+    <div class="card-grid-3">
+        <div class="analysis-item metric-card">
+            <h3>R&sup2; Score</h3>
+            <p class="metric-value">{{ predictor_metrics.get('r2', '') }}</p>
+            <p class="text-muted">Variance explained by model</p>
+        </div>
+        <div class="analysis-item metric-card">
+            <h3>MAE</h3>
+            <p class="metric-value">{{ predictor_metrics.get('mae', '') }}</p>
+            <p class="text-muted">Mean Absolute Error</p>
+        </div>
+        <div class="analysis-item metric-card">
+            <h3>RMSE</h3>
+            <p class="metric-value">{{ predictor_metrics.get('rmse', '') }}</p>
+            <p class="text-muted">Root Mean Square Error</p>
+        </div>
+    </div>
+    <details style="margin-top:0.5rem;">
+        <summary>Model Coefficients</summary>
+        <div class="table-wrapper" style="max-width:500px;">
+            <table class="data-table">
+                <thead><tr><th>Feature</th><th>Weight</th></tr></thead>
+                <tbody>
+                    {% for feat, coeff in predictor_metrics.get('coefficients', {}).items() %}
+                    <tr><td>{{ feat }}</td><td>{{ coeff }}</td></tr>
+                    {% endfor %}
+                    <tr><td>Intercept</td><td>{{ predictor_metrics.get('intercept', '') }}</td></tr>
+                </tbody>
+            </table>
         </div>
     </details>
 </div>
+{% endif %}
 
-<script>
-document.querySelectorAll('.plotly-chart').forEach(function(el) {
-    try {
-        var data = JSON.parse(el.getAttribute('data-chart'));
-        Plotly.react(el.id, data.data, data.layout, {responsive: true});
-    } catch(e) { console.error('Plotly error:', e); }
-});
-</script>
-
-<!-- Insights -->
+{% if insights and insights.get('observations') %}
 <div class="card">
-    <h2>Insights & Observations</h2>
+    <h2>Insights &amp; Recommendations</h2>
     <ul class="insight-list">
-        {% for obs in insights.observations %}
+        {% for obs in insights['observations'] %}
         <li>{{ obs }}</li>
         {% endfor %}
     </ul>
 </div>
+{% endif %}
 
-<!-- Performance Clusters -->
 <div class="card">
-    <h2>Performance Clusters — K-Means</h2>
-    <p>Students grouped into 3 performance clusters using K-Means on Attendance, Study Hours, Assignment Score, Internal Marks, and Final Marks.</p>
-    <div class="table-wrapper">
+    <h2>Cluster Analysis - K-Means</h2>
+    <p>Students grouped into 3 performance clusters using K-Means on key features.</p>
+    <div class="cluster-interpretation">
+        {% for c in clusters.get('summary', []) %}
+        <div class="cluster-card {% if 'High' in c.get('Cluster_Label', '') %}cluster-high{% elif 'Medium' in c.get('Cluster_Label', '') %}cluster-medium{% else %}cluster-low{% endif %}">
+            <div class="cluster-icon">
+                {% if 'High' in c.get('Cluster_Label', '') %}&#9733;
+                {% elif 'Medium' in c.get('Cluster_Label', '') %}&#11088;
+                {% else %}&#9888;{% endif %}
+            </div>
+            <h3>{{ c.get('Cluster_Label', '') }}</h3>
+            {% set total_cluster = clusters.get('summary', []) | sum(attribute='count') %}
+            <div class="cluster-count">{{ c.get('count', 0) }} students ({{ "%.1f"|format(c.get('count', 0) / total_cluster * 100) if total_cluster else 0 }}%)</div>
+            <div class="cluster-detail">Avg Final Marks: <strong>{{ c.get('avg_final', '') }}</strong></div>
+            <div class="cluster-detail">Avg Attendance: {{ c.get('avg_attendance', '') }}%</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% if cluster_interpretations %}
+    <div class="cluster-descriptions">
+        {% for interp in cluster_interpretations %}
+        <div class="cluster-desc-item">
+            <span class="cluster-desc-label">{{ interp.label }}:</span>
+            <span class="cluster-desc-text">{{ interp.desc }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="table-wrapper" style="margin-top:1rem;">
         <table class="data-table">
             <thead>
                 <tr>
@@ -256,21 +387,17 @@ document.querySelectorAll('.plotly-chart').forEach(function(el) {
                     <th>Count</th>
                     <th>Avg Attendance</th>
                     <th>Avg Study (hrs)</th>
-                    <th>Avg Assignment</th>
-                    <th>Avg Internal</th>
                     <th>Avg Final Marks</th>
                 </tr>
             </thead>
             <tbody>
-                {% for c in clusters.summary %}
+                {% for c in clusters.get('summary', []) %}
                 <tr>
-                    <td><strong>{{ c.Cluster_Label }}</strong></td>
-                    <td>{{ c.count }}</td>
-                    <td>{{ c.avg_attendance }}</td>
-                    <td>{{ c.avg_study }}</td>
-                    <td>{{ c.avg_assignment }}</td>
-                    <td>{{ c.avg_internal }}</td>
-                    <td><strong>{{ c.avg_final }}</strong></td>
+                    <td><strong>{{ c.get('Cluster_Label', '') }}</strong></td>
+                    <td>{{ c.get('count', 0) }}</td>
+                    <td>{{ c.get('avg_attendance', '') }}</td>
+                    <td>{{ c.get('avg_study', '') }}</td>
+                    <td><strong>{{ c.get('avg_final', '') }}</strong></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -287,28 +414,28 @@ document.querySelectorAll('.plotly-chart').forEach(function(el) {
                         <th>Cluster</th>
                         <th>Attendance %</th>
                         <th>Study Hrs/Day</th>
-                        <th>Assignment</th>
                         <th>Final Marks</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for s in clusters.students %}
+                    {% for s in clusters.get('students', []) %}
                     <tr>
-                        <td>{{ s.Student_ID }}</td>
-                        <td>{{ s.Student_Name }}</td>
+                        <td>{{ s.get('Student_ID', '') }}</td>
+                        <td>{{ s.get('Student_Name', '') }}</td>
                         <td>
-                            {% if s.Cluster_Label == "High Performers" %}
-                            <span class="badge badge-green">{{ s.Cluster_Label }}</span>
-                            {% elif s.Cluster_Label == "Medium Performers" %}
-                            <span class="badge badge-orange">{{ s.Cluster_Label }}</span>
+                            {% if s.get('Cluster_Label') == "High Performers" %}
+                            <span class="badge badge-green">{{ s['Cluster_Label'] }}</span>
+                            {% elif s.get('Cluster_Label') == "Medium Performers" %}
+                            <span class="badge badge-orange">{{ s['Cluster_Label'] }}</span>
+                            {% elif s.get('Cluster_Label') == "Low Performers" %}
+                            <span class="badge badge-red">{{ s['Cluster_Label'] }}</span>
                             {% else %}
-                            <span class="badge badge-red">{{ s.Cluster_Label }}</span>
+                            {{ s.get('Cluster_Label', '') }}
                             {% endif %}
                         </td>
-                        <td>{{ s.Attendance_Percentage }}</td>
-                        <td>{{ s.Study_Hours_Per_Day }}</td>
-                        <td>{{ s.Assignment_Score }}</td>
-                        <td>{{ s.Final_Marks }}</td>
+                        <td>{{ s.get('Attendance_Percentage', '') }}</td>
+                        <td>{{ s.get('Study_Hours_Per_Day', '') }}</td>
+                        <td>{{ s.get('Final_Marks', '') }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -317,121 +444,319 @@ document.querySelectorAll('.plotly-chart').forEach(function(el) {
     </details>
 </div>
 
-{% if predictor_metrics %}
-<!-- ML Model Performance -->
-<div class="card">
-    <h2>Prediction Model — Linear Regression</h2>
-    <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
-        <div class="analysis-item">
-            <h3>R² Score</h3>
-            <p><strong>{{ predictor_metrics.r2 }}</strong></p>
-            <p class="text-muted">Variance explained by model</p>
-        </div>
-        <div class="analysis-item">
-            <h3>RMSE</h3>
-            <p><strong>{{ predictor_metrics.rmse }}</strong></p>
-            <p class="text-muted">Avg prediction error (marks)</p>
-        </div>
-        <div class="analysis-item">
-            <h3>Intercept</h3>
-            <p><strong>{{ predictor_metrics.intercept }}</strong></p>
-            <p class="text-muted">Base predicted marks</p>
-        </div>
-    </div>
-    <details style="margin-top:0.5rem;">
-        <summary>Coefficients (feature weights)</summary>
-        <div class="table-wrapper" style="max-width:400px;">
-            <table class="data-table">
-                <thead><tr><th>Feature</th><th>Weight</th></tr></thead>
-                <tbody>
-                    {% for feat, coeff in predictor_metrics.coefficients.items() %}
-                    <tr><td>{{ feat }}</td><td>{{ coeff }}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </details>
-</div>
-{% endif %}
-
-<!-- Download / Export -->
-<div class="card">
-    <h2>Export Analysis Report</h2>
-    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;">
-        <a href="{{ url_for('download_csv') }}" class="btn btn-primary btn-sm">Download CSV Data</a>
-        <a href="{{ url_for('download_summary') }}" class="btn btn-secondary btn-sm">Download Summary Report</a>
-    </div>
-</div>
-
-<!-- At-Risk Students -->
 <div class="card card-warning">
-    <h2>Students Needing Academic Support</h2>
-    <p>{{ insights.at_risk_count }} student(s) identified with low attendance (&lt;60%), low study hours (&lt;3/day), or low assignment scores (&lt;50).</p>
-    {% if insights.at_risk %}
+    <h2>Students Requiring Academic Support</h2>
+    <p>Identified based on: Attendance &lt; 60% OR Final Marks &lt; 40.</p>
+    {% set risk_students = [] %}
+    {% for s in dataset %}
+    {% set att = s.get('Attendance_Percentage', 100) | float %}
+    {% set marks = s.get('Final_Marks', 100) | float %}
+    {% if att < 60 or marks < 40 %}
+    {% set _ = risk_students.append(s) %}
+    {% endif %}
+    {% endfor %}
+    {% if risk_students %}
+    <p>{{ risk_students | length }} student(s) identified.</p>
     <div class="table-wrapper">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Name</th>
+                    <th>Student Name</th>
                     <th>Attendance %</th>
-                    <th>Study Hrs/Day</th>
-                    <th>Assignment Score</th>
                     <th>Final Marks</th>
+                    <th>Risk Level</th>
                 </tr>
             </thead>
             <tbody>
-                {% for s in insights.at_risk %}
+                {% for s in risk_students %}
+                {% set att = s.get('Attendance_Percentage', 100) | float %}
+                {% set marks = s.get('Final_Marks', 100) | float %}
+                {% if att < 60 and marks < 40 %}
+                {% set risk = "High Risk" %}
+                {% set risk_class = "badge-red" %}
+                {% elif att < 60 or marks < 40 %}
+                {% set risk = "Medium Risk" %}
+                {% set risk_class = "badge-orange" %}
+                {% else %}
+                {% set risk = "Low Risk" %}
+                {% set risk_class = "badge-green" %}
+                {% endif %}
                 <tr>
-                    <td>{{ s.Student_ID }}</td>
-                    <td>{{ s.Student_Name }}</td>
-                    <td>{{ s.Attendance_Percentage }}</td>
-                    <td>{{ s.Study_Hours_Per_Day }}</td>
-                    <td>{{ s.Assignment_Score }}</td>
-                    <td class="text-danger">{{ s.Final_Marks }}</td>
+                    <td>{{ s.get('Student_Name', '') }}</td>
+                    <td>{{ s.get('Attendance_Percentage', '') }}</td>
+                    <td class="{% if marks < 40 %}text-danger{% endif %}">{{ s.get('Final_Marks', '') }}</td>
+                    <td><span class="badge {{ risk_class }}">{{ risk }}</span></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="text-success">No students currently require academic support.</p>
     {% endif %}
 </div>
 
-<!-- Conclusion -->
 <div class="card">
-    <h2>Conclusion</h2>
-    <div class="conclusion-grid">
-        <div>
-            <h3>Key Factors Affecting Performance</h3>
-            <ol>
-                <li><strong>Attendance Percentage</strong> &mdash; Regular attendees score significantly higher.</li>
-                <li><strong>Study Hours Per Day</strong> &mdash; More study hours lead to better final marks.</li>
-                <li><strong>Assignment Scores</strong> &mdash; Strong assignment performance correlates with higher marks.</li>
-                <li><strong>Internal Marks</strong> &mdash; Consistent internal performance reflects in final outcomes.</li>
-            </ol>
-        </div>
-        <div class="conclusion-stats">
-            <h3>Summary</h3>
-            <table class="data-table">
-                <tr><td>Total Students</td><td>{{ summary.total }}</td></tr>
-                <tr><td>Pass Rate</td><td>{{ summary.pass_pct }}%</td></tr>
-                <tr><td>Fail Rate</td><td>{{ summary.fail_pct }}%</td></tr>
-                <tr><td>Average Marks</td><td>{{ summary.avg_marks }}</td></tr>
-                <tr><td>Median Marks</td><td>{{ summary.median_marks }}</td></tr>
-                <tr><td>Highest Marks</td><td>{{ summary.highest_marks }}</td></tr>
-                <tr><td>Lowest Marks</td><td>{{ summary.lowest_marks }}</td></tr>
-                <tr><td>Std Deviation</td><td>{{ summary.std_marks }}</td></tr>
-                <tr><td>Avg Attendance</td><td>{{ summary.avg_attendance }}%</td></tr>
-            </table>
-        </div>
+    <h2>Export Analysis Report</h2>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="{{ url_for('download_csv') }}" class="btn btn-primary btn-sm">Download Full Dataset (CSV)</a>
+        <a href="{{ url_for('download_summary') }}" class="btn btn-secondary btn-sm">Download Summary Report</a>
     </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
-    document.querySelectorAll('.chart-item img').forEach(img => {
-        img.addEventListener('click', function() {
-            if (this.requestFullscreen) { this.requestFullscreen(); }
+var chartData = {{ dataset | tojson }};
+
+function makeHoverText(d) {
+    return '<b>' + (d.Student_Name || 'Unknown') + '</b><br>' +
+           'Score: ' + d.Final_Marks + '<br>' +
+           'Attendance: ' + d.Attendance_Percentage + '%<br>' +
+           'Study Hours: ' + d.Study_Hours_Per_Day + ' hrs/day' +
+           (d.Cluster_Label ? '<br>Cluster: ' + d.Cluster_Label : '');
+}
+
+function updateInsights(viewData) {
+    var scores = chartData.map(function(d) { return d.Final_Marks; });
+    var maxScore = Math.max.apply(null, scores);
+    var avgScore = (scores.reduce(function(a, b) { return a + b; }, 0) / scores.length).toFixed(1);
+    var topStudent = chartData.slice().sort(function(a, b) { return b.Final_Marks - a.Final_Marks; })[0];
+    var passCount = chartData.filter(function(d) { return d.Result === 'Pass'; }).length;
+    var passPct = ((passCount / chartData.length) * 100).toFixed(0);
+
+    document.getElementById('insight-high').textContent = maxScore;
+    document.getElementById('insight-avg').textContent = avgScore;
+    document.getElementById('insight-top').textContent = topStudent ? topStudent.Student_Name || 'Unknown' : '--';
+    document.getElementById('insight-pass').textContent = passPct + '%';
+}
+
+function renderChart() {
+    var view = document.getElementById('analysis-view').value;
+    var loading = document.getElementById('viz-loading');
+    var container = document.getElementById('dynamic-chart');
+    loading.style.display = 'flex';
+    container.style.opacity = '0.3';
+
+    setTimeout(function() {
+        var trace, layout;
+
+        if (view === 'att-vs-marks') {
+            var xVals = chartData.map(function(d) { return d.Attendance_Percentage; });
+            var yVals = chartData.map(function(d) { return d.Final_Marks; });
+            var hoverTexts = chartData.map(function(d) { return makeHoverText(d); });
+            trace = {
+                x: xVals, y: yVals, mode: 'markers', type: 'scatter',
+                marker: { size: 10, color: 'rgba(108,92,231,0.7)', line: {color: '#fff', width: 1} },
+                text: hoverTexts, hoverinfo: 'text', hoverlabel: { bgcolor: '#1E293B', font: { color: '#fff', size: 12 } }
+            };
+            layout = {
+                title: 'Relationship Between Attendance and Final Marks',
+                xaxis: { title: 'Attendance (%)', range: [0, 100] },
+                yaxis: { title: 'Final Marks', range: [0, 100] },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                shapes: [{
+                    type: 'line', x0: 0, y0: 40, x1: 100, y1: 40,
+                    line: { color: '#e74c3c', width: 1, dash: 'dash' }
+                }]
+            };
+        } else if (view === 'study-vs-marks') {
+            var xVals = chartData.map(function(d) { return d.Study_Hours_Per_Day; });
+            var yVals = chartData.map(function(d) { return d.Final_Marks; });
+            var hoverTexts = chartData.map(function(d) { return makeHoverText(d); });
+            trace = {
+                x: xVals, y: yVals, mode: 'markers', type: 'scatter',
+                marker: { size: 10, color: 'rgba(0,206,201,0.7)', line: {color: '#fff', width: 1} },
+                text: hoverTexts, hoverinfo: 'text', hoverlabel: { bgcolor: '#1E293B', font: { color: '#fff', size: 12 } }
+            };
+            layout = {
+                title: 'Relationship Between Study Hours and Final Marks',
+                xaxis: { title: 'Study Hours Per Day', range: [0, 12] },
+                yaxis: { title: 'Final Marks', range: [0, 100] },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                shapes: [{
+                    type: 'line', x0: 0, y0: 40, x1: 12, y1: 40,
+                    line: { color: '#e74c3c', width: 1, dash: 'dash' }
+                }]
+            };
+        } else if (view === 'att-vs-study') {
+            var xVals = chartData.map(function(d) { return d.Attendance_Percentage; });
+            var yVals = chartData.map(function(d) { return d.Study_Hours_Per_Day; });
+            var marks = chartData.map(function(d) { return d.Final_Marks; });
+            var hoverTexts = chartData.map(function(d) { return makeHoverText(d); });
+            trace = {
+                x: xVals, y: yVals, mode: 'markers', type: 'scatter',
+                marker: {
+                    size: 12, color: marks,
+                    colorscale: 'Viridis', showscale: true,
+                    colorbar: { title: 'Final Marks', titlefont: {color: '#e8e8f0'}, tickfont: {color: '#e8e8f0'} },
+                    line: {color: '#fff', width: 1}
+                },
+                text: hoverTexts, hoverinfo: 'text', hoverlabel: { bgcolor: '#1E293B', font: { color: '#fff', size: 12 } }
+            };
+            layout = {
+                title: 'Relationship Between Attendance and Study Hours',
+                xaxis: { title: 'Attendance (%)', range: [0, 100] },
+                yaxis: { title: 'Study Hours Per Day', range: [0, 12] },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420
+            };
+        } else if (view === 'pass-fail') {
+            var passCount = chartData.filter(function(d) { return d.Result === 'Pass'; }).length;
+            var failCount = chartData.filter(function(d) { return d.Result === 'Fail'; }).length;
+            trace = {
+                labels: ['Pass', 'Fail'], values: [passCount, failCount],
+                type: 'pie',
+                marker: { colors: ['#2ecc71', '#e74c3c'] },
+                textinfo: 'label+percent', hoverinfo: 'label+value+percent',
+                textposition: 'outside', pull: [0.05, 0.05]
+            };
+            layout = {
+                title: 'Student Pass/Fail Distribution',
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                showlegend: false
+            };
+        } else if (view === 'cluster-dist') {
+            var clusterMap = {};
+            chartData.forEach(function(d) {
+                var label = d.Cluster_Label || 'Unlabeled';
+                clusterMap[label] = (clusterMap[label] || 0) + 1;
+            });
+            var clabels = Object.keys(clusterMap);
+            var cvalues = clabels.map(function(k) { return clusterMap[k]; });
+            var cColors = [];
+            clabels.forEach(function(l) {
+                if (l.indexOf('High') !== -1) cColors.push('#2ecc71');
+                else if (l.indexOf('Medium') !== -1 || l.indexOf('Average') !== -1) cColors.push('#f39c12');
+                else cColors.push('#e74c3c');
+            });
+            trace = {
+                labels: clabels, values: cvalues, type: 'pie',
+                marker: { colors: cColors },
+                textinfo: 'label+percent', hoverinfo: 'label+value+percent',
+                textposition: 'outside', pull: clabels.map(function(_,i) { return i === 0 ? 0.05 : 0; })
+            };
+            layout = {
+                title: 'Student Performance Clusters',
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                showlegend: false
+            };
+        } else if (view === 'marks-dist') {
+            var m = chartData.map(function(d) { return d.Final_Marks; });
+            trace = {
+                x: m, type: 'histogram', nbinsx: 12,
+                marker: { color: 'rgba(108,92,231,0.7)', line: {color: '#6c5ce7', width: 1} }
+            };
+            layout = {
+                title: 'Distribution of Student Marks',
+                xaxis: { title: 'Final Marks', range: [0, 100] },
+                yaxis: { title: 'Number of Students' },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                shapes: [{
+                    type: 'line', x0: 40, y0: 0, x1: 40, y1: 100,
+                    line: { color: '#e74c3c', width: 2, dash: 'dash' }
+                }]
+            };
+        } else if (view === 'att-dist') {
+            var a = chartData.map(function(d) { return d.Attendance_Percentage; });
+            trace = {
+                x: a, type: 'histogram', nbinsx: 12,
+                marker: { color: 'rgba(0,206,201,0.7)', line: {color: '#00cec9', width: 1} }
+            };
+            layout = {
+                title: 'Distribution of Student Attendance',
+                xaxis: { title: 'Attendance (%)', range: [0, 100] },
+                yaxis: { title: 'Number of Students' },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420
+            };
+        } else if (view === 'study-dist') {
+            var s = chartData.map(function(d) { return d.Study_Hours_Per_Day; });
+            trace = {
+                x: s, type: 'histogram', nbinsx: 12,
+                marker: { color: 'rgba(253,121,168,0.7)', line: {color: '#fd79a8', width: 1} }
+            };
+            layout = {
+                title: 'Distribution of Study Hours',
+                xaxis: { title: 'Study Hours Per Day', range: [0, 12] },
+                yaxis: { title: 'Number of Students' },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420
+            };
+        } else if (view === 'top-performers') {
+            var sorted = chartData.slice().sort(function(a, b) { return b.Final_Marks - a.Final_Marks; });
+            var top20 = sorted.slice(0, 20);
+            var names = top20.map(function(d) { return d.Student_Name || 'S' + d.Student_ID; });
+            var marks = top20.map(function(d) { return d.Final_Marks; });
+            var colors = marks.map(function(m) {
+                return m >= 70 ? '#2ecc71' : m >= 50 ? '#f39c12' : '#e74c3c';
+            });
+            trace = {
+                x: names, y: marks, type: 'bar',
+                marker: { color: colors, line: {color: 'rgba(255,255,255,0.2)', width: 1} },
+                text: marks, textposition: 'outside', textfont: {color: '#e8e8f0'}
+            };
+            layout = {
+                title: 'Top 20 Students by Total Score',
+                xaxis: { title: 'Student', tickangle: -45 },
+                yaxis: { title: 'Final Marks', range: [0, 100] },
+                plot_bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e8e8f0' }, height: 420,
+                margin: { b: 120 }
+            };
+        }
+
+        Plotly.react('dynamic-chart', [trace], layout, {responsive: true});
+        loading.style.display = 'none';
+        container.style.opacity = '1';
+        updateInsights();
+    }, 200);
+}
+
+function downloadChart() {
+    Plotly.downloadImage('dynamic-chart', {format: 'png', width: 1000, height: 500, filename: 'chart'});
+}
+
+function downloadChartData() {
+    var view = document.getElementById('analysis-view').value;
+    var filtered = [];
+    if (view === 'top-performers') {
+        var sorted = chartData.slice().sort(function(a, b) { return b.Final_Marks - a.Final_Marks; });
+        filtered = sorted.slice(0, 20);
+    } else {
+        filtered = chartData;
+    }
+    var headers = Object.keys(filtered[0] || {});
+    var csv = headers.join(',') + '\n';
+    filtered.forEach(function(row) {
+        var vals = headers.map(function(h) {
+            var v = row[h];
+            return typeof v === 'string' && v.indexOf(',') !== -1 ? '"' + v + '"' : v;
         });
+        csv += vals.join(',') + '\n';
     });
+    var blob = new Blob([csv], {type: 'text/csv'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'chart_data.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+document.getElementById('analysis-view').addEventListener('change', renderChart);
+renderChart();
+
+document.querySelectorAll('.impact-bar-fill').forEach(function(bar) {
+    var pct = parseFloat(bar.getAttribute('data-pct'));
+    bar.style.width = '0%';
+    setTimeout(function() {
+        bar.style.width = pct + '%';
+    }, 300);
+});
 </script>
 {% endblock %}

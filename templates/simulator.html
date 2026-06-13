@@ -9,7 +9,7 @@
 <div class="simulator-layout">
     <div class="card">
         <h2>Adjust Student Parameters</h2>
-        <p class="text-muted">Move the sliders to see predicted final marks, grade, and pass/fail probability.</p>
+        <p class="text-muted">Move the sliders to see predicted final marks, grade, performance category, and recommendation.</p>
         <form id="sim-form" class="sim-form">
             <div class="slider-group">
                 <label for="attendance">Attendance Percentage <span id="val-attendance" class="slider-val">75</span>%</label>
@@ -49,6 +49,23 @@
                     <div class="meta-label" style="font-size:0.75rem;color:var(--text-secondary);">Pass %</div>
                 </div>
             </div>
+            <div class="prediction-interpretation" id="prediction-interpretation" style="margin-top:1rem;padding:1rem;background:var(--surface);border-radius:10px;border-left:3px solid var(--primary);display:none;">
+                <div style="font-size:0.9rem;color:var(--text-secondary);">
+                    <strong>Performance Category:</strong> <span id="prediction-category" style="color:#fff;"></span>
+                </div>
+                <div style="font-size:0.9rem;color:var(--text-secondary);margin-top:0.3rem;">
+                    <strong>Recommendation:</strong> <span id="prediction-recommendation" style="color:#fff;"></span>
+                </div>
+            </div>
+            <div class="score-ranges" style="margin-top:1rem;padding:0.8rem;background:var(--surface);border-radius:8px;">
+                <div style="font-size:0.75rem;color:var(--text-secondary);font-weight:600;margin-bottom:0.4rem;">Score Ranges:</div>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;font-size:0.7rem;">
+                    <span style="padding:0.15rem 0.5rem;border-radius:4px;background:rgba(231,76,60,0.15);color:var(--danger);">0-40: Poor</span>
+                    <span style="padding:0.15rem 0.5rem;border-radius:4px;background:rgba(243,156,18,0.15);color:var(--warning);">41-60: Average</span>
+                    <span style="padding:0.15rem 0.5rem;border-radius:4px;background:rgba(46,204,113,0.15);color:var(--success);">61-80: Good</span>
+                    <span style="padding:0.15rem 0.5rem;border-radius:4px;background:rgba(108,92,231,0.15);color:var(--primary);">81-100: Excellent</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -58,9 +75,14 @@
     <h2>Model Performance</h2>
     <div class="analysis-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
         <div class="analysis-item">
-            <h3>R² Score</h3>
+            <h3>R&sup2; Score</h3>
             <p><strong>{{ predictor_metrics.r2 }}</strong></p>
             <p class="text-muted">Variance explained by model</p>
+        </div>
+        <div class="analysis-item">
+            <h3>MAE</h3>
+            <p><strong>{{ predictor_metrics.mae }}</strong></p>
+            <p class="text-muted">Mean Absolute Error</p>
         </div>
         <div class="analysis-item">
             <h3>RMSE</h3>
@@ -76,18 +98,6 @@
     </div>
 </div>
 {% endif %}
-
-<div class="card">
-    <h2>How It Works</h2>
-    <p>This simulator uses <strong>Linear Regression</strong> trained on the uploaded dataset. The model learns how each factor influences final marks.</p>
-    <ul class="insight-list" style="margin-top:0.8rem;">
-        <li>Each slider adjusts one student attribute in real-time</li>
-        <li>The model instantly recalculates predicted marks</li>
-        <li>Grade is assigned based on the predicted marks</li>
-        <li>Pass probability estimates the likelihood of passing (&ge;40 marks)</li>
-    </ul>
-    <p class="text-muted" style="margin-top:0.8rem;">Predictions are based on historical patterns in your dataset. Always validate with real academic data.</p>
-</div>
 
 <script>
 let debounceTimer;
@@ -116,6 +126,8 @@ function predict() {
     .then(res => {
         const marks = res.predicted_marks;
         const grade = res.grade;
+        const category = res.category;
+        const recommendation = res.recommendation;
         document.getElementById('prediction').textContent = marks;
         document.getElementById('prediction-grade').textContent = grade;
         const passProb = Math.min(100, Math.max(0, (marks / 40) * 100));
@@ -134,6 +146,19 @@ function predict() {
         else if (grade === 'C') status.textContent = 'Satisfactory — consistent effort needed.';
         else if (grade === 'D') status.textContent = 'Barely passing — improvement recommended.';
         else status.textContent = 'At Risk — academic support strongly recommended.';
+
+        const interpretDiv = document.getElementById('prediction-interpretation');
+        interpretDiv.style.display = 'block';
+        document.getElementById('prediction-category').textContent = category;
+        document.getElementById('prediction-recommendation').textContent = recommendation;
+
+        const catColors = {
+            'Excellent': 'var(--primary)',
+            'Good': 'var(--success)',
+            'Average': 'var(--warning)',
+            'Poor': 'var(--danger)'
+        };
+        document.getElementById('prediction-category').style.color = catColors[category] || '#fff';
     })
     .catch(() => { document.getElementById('prediction').textContent = 'Error'; });
 }
